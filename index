@@ -1,0 +1,1431 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Monitoring Rekening Koran — AMO Batam</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <style>
+    :root {
+      --bg-grad: linear-gradient(135deg, #e0ecff 0%, #f3f6fb 48%, #e4f1ee 100%);
+      --glass-bg: rgba(255, 255, 255, 0.74);
+      --glass-strong: rgba(255, 255, 255, 0.9);
+      --glass-border: rgba(255, 255, 255, 0.7);
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --accent: #0284c7;
+      --accent-soft: rgba(2, 132, 199, 0.12);
+      --danger: #dc2626;
+      --danger-soft: rgba(220, 38, 38, 0.11);
+      --success: #059669;
+      --success-soft: rgba(5, 150, 105, 0.12);
+      --warn: #d97706;
+      --warn-soft: rgba(217, 119, 6, 0.13);
+      --purple: #7c3aed;
+      --purple-soft: rgba(124, 58, 237, 0.12);
+      --shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
+      --radius: 20px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg-grad);
+      color: var(--text-main);
+      min-height: 100vh;
+      padding: 20px;
+      line-height: 1.45;
+    }
+
+    .container { max-width: 1320px; margin: 0 auto; }
+
+    .topbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 14px; background: var(--glass-strong); backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px); border: 1px solid var(--glass-border);
+      border-radius: 24px; padding: 16px 22px; box-shadow: var(--shadow); margin-bottom: 18px;
+    }
+    .brand h1 { font-size: 1.22rem; font-weight: 700; letter-spacing: -0.02em; }
+    .brand p { font-size: 0.82rem; color: var(--text-muted); margin-top: 2px; }
+    .top-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    button {
+      border: 1px solid rgba(15, 23, 42, 0.1); background: rgba(255, 255, 255, 0.9);
+      color: var(--text-main); padding: 8px 14px; border-radius: 12px; font-size: 0.83rem;
+      font-weight: 600; cursor: pointer; transition: all 0.18s ease; display: inline-flex;
+      align-items: center; gap: 6px;
+    }
+    button:hover { transform: translateY(-1px); background: #fff; box-shadow: 0 4px 12px rgba(0,0,0,0.06); }
+    .btn-primary { background: var(--accent); color: #fff; border-color: transparent; }
+    .btn-primary:hover { background: #0369a1; }
+    .btn-success { background: var(--success); color: #fff; border-color: transparent; }
+    .btn-danger { background: var(--danger-soft); color: var(--danger); border-color: rgba(220,38,38,0.2); }
+
+    .drop-panel {
+      background: var(--glass-bg); backdrop-filter: blur(18px);
+      border: 2px dashed rgba(2, 132, 199, 0.38); border-radius: var(--radius);
+      padding: 18px; margin-bottom: 18px; transition: all 0.2s ease;
+    }
+    .drop-panel.dragover {
+      border-color: var(--accent); background: rgba(2, 132, 199, 0.09); transform: scale(1.005);
+    }
+    .drop-header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 12px; margin-bottom: 14px;
+    }
+    .drop-title { font-weight: 700; font-size: 0.96rem; }
+    .drop-sub { font-size: 0.8rem; color: var(--text-muted); }
+
+    .slots-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px;
+    }
+    .slot-card {
+      background: var(--glass-strong); border: 1px solid var(--glass-border);
+      border-radius: 15px; padding: 12px 14px; display: flex; flex-direction: column;
+      justify-content: space-between; gap: 8px; cursor: pointer; transition: 0.18s;
+    }
+    .slot-card:hover { border-color: var(--accent); }
+    .slot-top { display: flex; justify-content: space-between; align-items: center; }
+    .slot-badge {
+      font-size: 0.72rem; font-weight: 700; padding: 3px 8px; border-radius: 99px;
+      background: var(--accent-soft); color: var(--accent);
+    }
+    .slot-badge.ok { background: var(--success-soft); color: var(--success); }
+    .slot-name { font-size: 0.86rem; font-weight: 700; }
+    .slot-meta { font-size: 0.77rem; color: var(--text-muted); word-break: break-all; }
+
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px; margin-bottom: 18px;
+    }
+    .kpi {
+      background: var(--glass-strong); border: 1px solid var(--glass-border);
+      border-radius: 18px; padding: 14px 16px; box-shadow: 0 6px 20px rgba(15,23,42,0.04);
+    }
+    .kpi-label { font-size: 0.75rem; color: var(--text-muted); font-weight: 700; text-transform: uppercase; }
+    .kpi-val { font-size: 1.28rem; font-weight: 800; margin-top: 4px; letter-spacing: -0.02em; }
+    .kpi-sub { font-size: 0.77rem; color: var(--text-muted); margin-top: 3px; }
+    .kpi.danger .kpi-val { color: var(--danger); }
+    .kpi.success .kpi-val { color: var(--success); }
+
+    .toolbar {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 12px; margin-bottom: 14px;
+    }
+    .tabs {
+      display: inline-flex; background: rgba(255,255,255,0.65); padding: 4px;
+      border-radius: 14px; border: 1px solid var(--glass-border); gap: 4px;
+    }
+    .tab-btn {
+      border: none; background: transparent; padding: 7px 14px; border-radius: 10px;
+      font-size: 0.83rem; font-weight: 700; color: var(--text-muted);
+    }
+    .tab-btn.active { background: #fff; color: var(--text-main); box-shadow: 0 2px 8px rgba(0,0,0,0.07); }
+    .tab-btn.active.belum { color: var(--danger); }
+    .tab-btn.active.sudah { color: var(--success); }
+
+    .filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    input[type="text"], select {
+      background: rgba(255,255,255,0.9); border: 1px solid rgba(15,23,42,0.12);
+      border-radius: 11px; padding: 8px 12px; font-size: 0.83rem; color: var(--text-main);
+      outline: none;
+    }
+
+    .table-card {
+      background: var(--glass-strong); backdrop-filter: blur(18px);
+      border: 1px solid var(--glass-border); border-radius: var(--radius);
+      box-shadow: var(--shadow); overflow: hidden;
+    }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+    th {
+      text-align: left; padding: 12px 14px; background: rgba(241, 245, 249, 0.85);
+      color: var(--text-muted); font-size: 0.75rem; text-transform: uppercase;
+      letter-spacing: 0.03em; border-bottom: 1px solid rgba(15,23,42,0.08);
+    }
+    td {
+      padding: 12px 14px; border-bottom: 1px solid rgba(15,23,42,0.06); vertical-align: top;
+    }
+    tr:hover td { background: rgba(2, 132, 199, 0.03); }
+    .num { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; }
+    .pill {
+      display: inline-block; padding: 3px 9px; border-radius: 99px; font-size: 0.73rem; font-weight: 700;
+    }
+    .pill-danger { background: var(--danger-soft); color: var(--danger); }
+    .pill-success { background: var(--success-soft); color: var(--success); }
+    .pill-purple { background: var(--purple-soft); color: var(--purple); }
+    .pill-warn { background: var(--warn-soft); color: var(--warn); }
+    .pill-col { background: #e2e8f0; color: #334155; font-family: monospace; }
+
+    .bank-evidence {
+      margin-top: 5px; font-size: 0.76rem; color: #334155;
+      background: rgba(248, 250, 252, 0.9); border: 1px solid rgba(15,23,42,0.07);
+      border-radius: 10px; padding: 7px 10px;
+    }
+    .bank-evidence div + div { margin-top: 4px; padding-top: 4px; border-top: 1px dashed #cbd5e1; }
+
+    .toast-box {
+      position: fixed; bottom: 20px; right: 20px; z-index: 9999;
+      display: flex; flex-direction: column; gap: 8px; max-width: 380px;
+    }
+    .toast {
+      padding: 12px 16px; border-radius: 14px; color: #fff; font-size: 0.83rem; font-weight: 600;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.2); animation: slideIn 0.2s ease;
+    }
+    .toast.ok { background: #065f46; }
+    .toast.err { background: #7f1d1d; }
+    .toast.info { background: #0c4a6e; }
+    @keyframes slideIn { from { transform: translateY(12px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15,23,42,0.45); backdrop-filter: blur(4px);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 1000;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #fff; border-radius: 20px; max-width: 820px; width: 100%;
+      max-height: 86vh; display: flex; flex-direction: column; overflow: hidden;
+      box-shadow: 0 24px 48px rgba(0,0,0,0.2);
+    }
+    .modal-head {
+      padding: 16px 20px; border-bottom: 1px solid #e2e8f0;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .modal-body { padding: 16px 20px; overflow-y: auto; }
+    .modal-foot {
+      padding: 12px 20px; border-top: 1px solid #e2e8f0; background: #f8fafc;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+    }
+    .empty-state { padding: 36px 20px; text-align: center; color: var(--text-muted); }
+
+    .login-overlay {
+      position: fixed; inset: 0; z-index: 3000; display: flex; align-items: center; justify-content: center;
+      padding: 16px; background: linear-gradient(135deg, #e0f2fe, #f1f5f9);
+    }
+    .login-card {
+      background: #fff; border-radius: 20px; padding: 28px 26px; width: 100%; max-width: 360px;
+      box-shadow: 0 24px 48px rgba(15,23,42,0.18); border: 1px solid #e2e8f0;
+    }
+    .login-card h2 { margin: 0 0 4px; font-size: 1.2rem; }
+    .login-card p { margin: 0 0 18px; color: #64748b; font-size: 0.85rem; }
+    .login-card label { display: block; font-size: 0.78rem; font-weight: 700; margin: 10px 0 4px; }
+    .login-card input { width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 0.95rem; box-sizing: border-box; }
+    .login-card button { width: 100%; margin-top: 16px; }
+    .login-err { color: #dc2626; font-size: 0.82rem; margin-top: 10px; min-height: 1em; }
+  </style>
+</head>
+<body>
+<!-- Login -->
+<div class="login-overlay" id="loginOverlay">
+  <div class="login-card">
+    <h2>Monitoring Rekening Koran</h2>
+    <p>AMO Batam — silakan login untuk melanjutkan.</p>
+    <label for="loginId">ID</label>
+    <input type="text" id="loginId" autocomplete="username" onkeydown="if(event.key==='Enter')document.getElementById('loginPass').focus()" />
+    <label for="loginPass">Password</label>
+    <input type="password" id="loginPass" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()" />
+    <button class="btn-primary" onclick="doLogin()">Masuk</button>
+    <div class="login-err" id="loginErr"></div>
+  </div>
+</div>
+<div class="container" id="appRoot" style="display:none">
+  <div class="topbar">
+    <div class="brand">
+      <h1>Monitoring Rekening Koran — AMO Batam</h1>
+      <p>Pencocokan Otomatis Satuan &amp; Gabungan (Kolom Q, W, Z, AA) vs Mutasi BRI &amp; BCA VA</p>
+    </div>
+    <div class="top-actions">
+      <button onclick="openWaEditor()">Kirim ke WA</button>
+      <button class="btn-success" onclick="sendWaWeb()">Buka WhatsApp Web</button>
+      <button onclick="exportExcel()">Export Excel</button>
+      <button class="btn-danger" onclick="clearAllData()">Reset Data</button>
+      <button onclick="doLogout()">Logout</button>
+    </div>
+  </div>
+
+  <!-- Dropzone -->
+  <div class="drop-panel" id="mainDropzone">
+    <div class="drop-header">
+      <div>
+        <div class="drop-title">Tarik &amp; Lepas (Drag &amp; Drop) File di Sini</div>
+        <div class="drop-sub">Bisa drop sekaligus atau satu per satu: Sales Report (.xlsx/.xls), Rekening Koran BRI (.zip/.xlsx), dan BCA VA (.csv)</div>
+      </div>
+      <button class="btn-primary" onclick="document.getElementById('multiFileInput').click()">Pilih File dari Komputer</button>
+      <input type="file" id="multiFileInput" multiple accept=".xlsx,.xls,.zip,.csv" style="display:none" onchange="handleFileList(this.files)" />
+    </div>
+
+    <div class="slots-grid">
+      <div class="slot-card" onclick="document.getElementById('salesInput').click()">
+        <div class="slot-top">
+          <span class="slot-name">1. Sales Report (Kolom Q, W, Z, AA)</span>
+          <span class="slot-badge" id="badgeSales">Kosong</span>
+        </div>
+        <div class="slot-meta" id="metaSales">Klik atau drop file Sales Report (.xlsx / .xls)</div>
+        <input type="file" id="salesInput" accept=".xlsx,.xls" style="display:none" onchange="handleSingleSlot(this.files, 'sales')" />
+      </div>
+
+      <div class="slot-card" onclick="document.getElementById('briInput').click()">
+        <div class="slot-top">
+          <span class="slot-name">2. Rekening Koran BRI CMS</span>
+          <span class="slot-badge" id="badgeBri">Kosong</span>
+        </div>
+        <div class="slot-meta" id="metaBri">Klik atau drop file BRI (.zip / .xlsx / .xls)</div>
+        <input type="file" id="briInput" accept=".zip,.xlsx,.xls" style="display:none" onchange="handleSingleSlot(this.files, 'bri')" />
+      </div>
+
+      <div class="slot-card" onclick="document.getElementById('bcaInput').click()">
+        <div class="slot-top">
+          <span class="slot-name">3. Laporan BCA Virtual Account</span>
+          <span class="slot-badge" id="badgeBca">Kosong</span>
+        </div>
+        <div class="slot-meta" id="metaBca">Klik atau drop file CSV BCA VA (.csv)</div>
+        <input type="file" id="bcaInput" accept=".csv" style="display:none" onchange="handleSingleSlot(this.files, 'bca')" />
+      </div>
+    </div>
+  </div>
+
+  <!-- KPI Summary -->
+  <div class="kpi-grid">
+    <div class="kpi danger">
+      <div class="kpi-label">Belum Masuk (Fokus Utama)</div>
+      <div class="kpi-val" id="kpiBelumNom">Rp 0</div>
+      <div class="kpi-sub" id="kpiBelumCnt">0 transaksi referensi</div>
+    </div>
+    <div class="kpi success">
+      <div class="kpi-label">Sudah Masuk (Satuan &amp; Gabungan)</div>
+      <div class="kpi-val" id="kpiSudahNom">Rp 0</div>
+      <div class="kpi-sub" id="kpiSudahCnt">0 transaksi cocok</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Total Referensi (Q, W, Z, AA)</div>
+      <div class="kpi-val" id="kpiTotalNom">Rp 0</div>
+      <div class="kpi-sub" id="kpiTotalCnt">0 outlet tercatat</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Total Mutasi Kredit Bank</div>
+      <div class="kpi-val" id="kpiBankNom">Rp 0</div>
+      <div class="kpi-sub" id="kpiBankCnt">0 mutasi BRI &amp; BCA VA</div>
+    </div>
+  </div>
+
+  <!-- Toolbar & Tabs -->
+  <div class="toolbar">
+    <div class="tabs">
+      <button class="tab-btn active belum" id="tabBelum" onclick="switchTab('belum')">Belum Masuk (<span id="cntTabBelum">0</span>)</button>
+      <button class="tab-btn sudah" id="tabSudah" onclick="switchTab('sudah')">Sudah Masuk (<span id="cntTabSudah">0</span>)</button>
+      <button class="tab-btn" id="tabBank" onclick="switchTab('bank')">Semua Mutasi Bank (<span id="cntTabBank">0</span>)</button>
+    </div>
+
+    <div class="filters">
+      <input type="text" id="searchInput" placeholder="Cari outlet / salesman / kode..." oninput="renderTable()" />
+      <select id="salesmanFilter" onchange="renderTable()">
+        <option value="">Semua Salesman</option>
+      </select>
+      <select id="bankStatusFilter" onchange="renderTable()" style="display:none">
+        <option value="">Semua Status Pencocokan</option>
+        <option value="cocok">Terpakai / Cocok</option>
+        <option value="belum">Belum Terkait</option>
+      </select>
+      <select id="bankCatFilter" onchange="renderTable()" style="display:none">
+        <option value="">Semua Kategori</option>
+        <option value="BRIVA">BRIVA</option>
+        <option value="QRIS">QRIS</option>
+        <option value="TRANSFER">Transfer (lainnya)</option>
+      </select>
+      <select id="colFilter" onchange="renderTable()">
+        <option value="">Semua Kolom (Q/W/Z/AA)</option>
+        <option value="Q">Kolom Q (Import Acc. Redem)</option>
+        <option value="W">Kolom W (A/R Acc. Redem)</option>
+        <option value="Z">Kolom Z (Giro)</option>
+        <option value="AA">Kolom AA (Direct Debit)</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Data Table -->
+  <div class="table-card">
+    <div class="table-wrap" id="tableContainer"></div>
+  </div>
+</div>
+
+<!-- Modal Cek Mutasi Multi-Select -->
+<div class="modal-backdrop" id="matchModal">
+  <div class="modal">
+    <div class="modal-head">
+      <div>
+        <strong id="modalTitle">Cek Mutasi Bank</strong>
+        <div style="font-size:0.78rem;color:#64748b" id="modalSub"></div>
+      </div>
+      <button onclick="closeModal()">Tutup</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-foot">
+      <div id="modalCalcSummary" style="font-size:0.83rem;font-weight:700;color:#0f172a">Pilih 1 atau beberapa mutasi untuk digabungkan</div>
+      <button class="btn-success" id="modalConfirmBtn" onclick="confirmMultiBankMatch()">Cocokkan Mutasi Terpilih</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Laporan WA (teks bisa diubah) -->
+<div class="modal-backdrop" id="waModal">
+  <div class="modal">
+    <div class="modal-head">
+      <div>
+        <strong>Kirim Laporan ke WhatsApp</strong>
+        <div style="font-size:0.78rem;color:#64748b">Atur nomor tujuan, ubah teks bila perlu, lalu kirim.</div>
+      </div>
+      <button onclick="closeWaEditor()">Tutup</button>
+    </div>
+    <div class="modal-body">
+      <label style="font-size:0.8rem;font-weight:700">Nomor WhatsApp tujuan (tersimpan otomatis)</label>
+      <input type="text" id="waPhone" inputmode="tel" placeholder="contoh: 081234567890 atau 6281234567890" oninput="onWaPhoneInput()" style="width:100%;padding:10px;margin:4px 0 14px;border:1px solid #cbd5e1;border-radius:10px;font-size:0.9rem" />
+      <label style="font-size:0.8rem;font-weight:700">Template (tersimpan otomatis)</label>
+      <div style="font-size:0.74rem;color:#64748b;margin:2px 0 6px">Kode isian: <code>{TRANSFER}</code> <code>{BRI}</code> <code>{BCA}</code> <code>{BELUM_NOMINAL}</code> <code>{BELUM_OUTLET}</code> <code>{DAFTAR}</code></div>
+      <textarea id="waTemplate" oninput="onWaTemplateInput()" style="width:100%;height:170px;font-family:Consolas,monospace;font-size:0.85rem;padding:10px;border:1px solid #cbd5e1;border-radius:10px"></textarea>
+      <label style="font-size:0.8rem;font-weight:700;display:block;margin-top:12px">Hasil laporan (bisa diedit manual)</label>
+      <textarea id="waResult" style="width:100%;height:230px;font-family:Consolas,monospace;font-size:0.85rem;padding:10px;border:1px solid #cbd5e1;border-radius:10px"></textarea>
+    </div>
+    <div class="modal-foot">
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button onclick="resetWaTemplate()">Kembalikan Template Awal</button>
+        <button onclick="renderWaResult()">Segarkan dari Template</button>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button onclick="copyWaResult()">Salin Teks</button>
+        <button onclick="sendWaResult()">Kirim via wa.me</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast-box" id="toastBox"></div>
+
+<script>
+  const STATE_KEY = 'amo_batam_rekening_koran_v5';
+
+  let appState = {
+    salesRefs: [],
+    briTxns: [],
+    bcaTxns: [],
+    manualVerified: {},
+    filesMeta: { sales: '', bri: '', bca: '' }
+  };
+
+  let activeTab = 'belum';
+  let modalTargetRefId = null;
+
+  function toast(msg, type = 'info') {
+    const box = document.getElementById('toastBox');
+    const el = document.createElement('div');
+    el.className = `toast ${type}`;
+    el.textContent = msg;
+    box.appendChild(el);
+    setTimeout(() => el.remove(), 4800);
+  }
+
+  function fmtRp(num) {
+    return 'Rp ' + Math.round(num || 0).toLocaleString('id-ID');
+  }
+
+  function parseNumberUniversal(val) {
+    if (typeof val === 'number') return isNaN(val) ? 0 : val;
+    if (!val) return 0;
+    let s = String(val).replace(/IDR|Rp|\s/gi, '').trim();
+    if (!s || s === '-') return 0;
+    // Format Indonesia: 22.000.000,00 -> 22000000.00
+    if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(s)) {
+      s = s.replace(/\./g, '').replace(',', '.');
+    } else if (/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(s)) {
+      // Format Inggris/BRI: 22,103,400.00 -> 22103400.00
+      s = s.replace(/,/g, '');
+    } else {
+      s = s.replace(/,/g, '');
+    }
+    const n = parseFloat(s);
+    return isNaN(n) ? 0 : n;
+  }
+
+  function excelDateToStr(v) {
+    if (!v) return '-';
+    if (typeof v === 'number') {
+      const d = XLSX.SSF.parse_date_code(v);
+      if (d) return `${String(d.d).padStart(2,'0')}/${String(d.m).padStart(2,'0')}/${d.y}`;
+    }
+    return String(v).trim();
+  }
+
+  async function extractFileContent(file) {
+    const lower = file.name.toLowerCase();
+    if (lower.endsWith('.zip')) {
+      const zip = await JSZip.loadAsync(file);
+      const entryName = Object.keys(zip.files).find(n =>
+        !zip.files[n].dir &&
+        !n.startsWith('__MACOSX') &&
+        (n.toLowerCase().endsWith('.xlsx') || n.toLowerCase().endsWith('.xls') || n.toLowerCase().endsWith('.csv'))
+      );
+      if (!entryName) throw new Error(`Arsip ZIP "${file.name}" tidak berisi file Excel/CSV.`);
+      const buf = await zip.files[entryName].async('arraybuffer');
+      return { name: entryName, buffer: buf };
+    }
+    return { name: file.name, buffer: await file.arrayBuffer() };
+  }
+
+  // 1. Parser Sales Report (Kolom Q=16, W=22, Z=25, AA=26)
+  function parseSalesWorkbook(buffer, fileName) {
+    const wb = XLSX.read(buffer, { type: 'array' });
+    const sheetName = wb.SheetNames.find(n => n.toLowerCase().includes('sales')) || wb.SheetNames[0];
+    const ws = wb.Sheets[sheetName];
+    const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+
+    const refs = [];
+    for (let i = 3; i < rows.length; i++) {
+      const r = rows[i];
+      if (!r || r.length < 17) continue;
+      const dep = String(r[0] || '').trim().toLowerCase();
+      const custCode = String(r[8] || '').trim();
+      const custName = String(r[9] || '').trim();
+      if (!custCode || dep === 'total' || custName.toLowerCase() === 'total') continue;
+
+      const q = parseNumberUniversal(r[16]);
+      const w = parseNumberUniversal(r[22]);
+      const z = parseNumberUniversal(r[25]);
+      const aa = parseNumberUniversal(r[26]);
+      const total = q + w + z + aa;
+
+      if (total > 0) {
+        const cols = [];
+        if (q > 0) cols.push({ col: 'Q', label: 'Import Acc. Redem', val: q });
+        if (w > 0) cols.push({ col: 'W', label: 'A/R Acc. Redem', val: w });
+        if (z > 0) cols.push({ col: 'Z', label: 'Giro', val: z });
+        if (aa > 0) cols.push({ col: 'AA', label: 'Direct Debit', val: aa });
+
+        refs.push({
+          id: `SR-${i + 1}-${custCode}`,
+          rowExcel: i + 1,
+          tanggal: excelDateToStr(r[2]),
+          salesman: String(r[4] || '-').trim(),
+          custCode,
+          custName,
+          Q: q, W: w, Z: z, AA: aa,
+          totalRef: total,
+          cols
+        });
+      }
+    }
+    if (refs.length === 0) {
+      throw new Error(`Tidak ditemukan nominal > 0 pada Kolom Q, W, Z, atau AA di "${fileName}".`);
+    }
+    return refs;
+  }
+
+  // 2. Parser Rekening Koran BRI (Tahan Merged Cells & Multi-line Header)
+  function parseBriWorkbook(buffer, fileName) {
+    const wb = XLSX.read(buffer, { type: 'array' });
+    const ws = wb.Sheets[wb.SheetNames[0]];
+    const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+
+    let headerIdx = -1;
+    let colTgl = -1, colUraian = -1, colKredit = -1;
+
+    for (let i = 0; i < Math.min(45, rows.length); i++) {
+      const normalized = rows[i].map(c => String(c || '').replace(/\s+/g, ' ').trim().toLowerCase());
+      const tIdx = normalized.findIndex(c => c.includes('tanggal transaksi') || c.includes('transaction date'));
+      const kIdx = normalized.findIndex(c => c === 'kredit' || c.startsWith('kredit ') || c.includes('kredit credit') || c === 'credit');
+      if (tIdx !== -1 && kIdx !== -1) {
+        headerIdx = i;
+        colTgl = tIdx;
+        colKredit = kIdx;
+        colUraian = normalized.findIndex(c => c.includes('uraian') || c.includes('description'));
+        break;
+      }
+    }
+
+    const txns = [];
+    const startRow = headerIdx !== -1 ? headerIdx + 1 : 0;
+
+    for (let i = startRow; i < rows.length; i++) {
+      const r = rows[i];
+      if (!r || r.length === 0) continue;
+
+      const joined = r.map(c => String(c || '').trim()).join(' ');
+      if (joined.toLowerCase().includes('saldo awal') || joined.toLowerCase().includes('opening balance')) {
+        break;
+      }
+
+      if (headerIdx !== -1 && colKredit !== -1) {
+        const tglStr = String(r[colTgl] || '').trim();
+        if (!/\d{2}\/\d{2}\/\d{2}/.test(tglStr)) continue;
+        const kreditVal = parseNumberUniversal(r[colKredit]);
+        const uraianStr = colUraian !== -1 ? String(r[colUraian] || '').trim() : joined;
+        if (kreditVal > 0) {
+          txns.push({
+            id: `BRI-${i + 1}`,
+            sumber: 'Rekening Koran BRI',
+            tanggal: tglStr,
+            keterangan: uraianStr,
+            nominal: kreditVal
+          });
+        }
+      } else {
+        const tglCell = r.find(c => /^\d{2}\/\d{2}\/\d{2}/.test(String(c || '').trim()));
+        if (!tglCell) continue;
+        const moneyCells = r
+          .map(c => String(c || '').trim())
+          .filter(s => /^[\d,]+\.\d{2}$/.test(s))
+          .map(s => parseNumberUniversal(s));
+
+        if (moneyCells.length >= 2 && moneyCells[1] > 0) {
+          const descCell = r.find(c => String(c || '').trim().length > 12 && !/^\d{2}\/\d{2}\/\d{2}/.test(String(c || '').trim()) && !/^[\d,]+\.\d{2}$/.test(String(c || '').trim()));
+          txns.push({
+            id: `BRI-${i + 1}`,
+            sumber: 'Rekening Koran BRI',
+            tanggal: String(tglCell).trim(),
+            keterangan: descCell ? String(descCell).trim() : joined,
+            nominal: moneyCells[1]
+          });
+        }
+      }
+    }
+
+    if (txns.length === 0) {
+      throw new Error(`Tidak ditemukan mutasi kredit > 0 pada file BRI "${fileName}".`);
+    }
+
+    // Cek silang dengan "Total Transaksi Kredit" di bagian bawah rekening koran
+    try {
+      const sumIdx = rows.findIndex(r => r.some(c => /total transaksi kredit|total credit transaction/i.test(String(c || '').replace(/\s+/g, ' '))));
+      if (sumIdx !== -1) {
+        const nums = (rows[sumIdx + 1] || []).map(c => String(c || '').trim()).filter(s => /^[\d,]+\.\d{2}$/.test(s)).map(parseNumberUniversal);
+        // urutan: saldo awal, total debet, total kredit, saldo akhir
+        const stmtCredit = nums.length >= 3 ? nums[2] : null;
+        const mySum = txns.reduce((a, t) => a + t.nominal, 0);
+        if (stmtCredit !== null) {
+          txns.checkNote = Math.abs(stmtCredit - mySum) <= 1
+            ? `Total kredit cocok dengan rekening koran (${fmtRp(mySum)}).`
+            : `PERHATIAN: total kredit terbaca ${fmtRp(mySum)}, di rekening koran ${fmtRp(stmtCredit)}.`;
+          txns.checkOk = Math.abs(stmtCredit - mySum) <= 1;
+        }
+      }
+    } catch (e) { /* cek silang opsional */ }
+    return txns;
+  }
+
+  // 3. Parser BCA Virtual Account CSV (BOM, tab, pemisah , atau ; , kutip, format IDR 22.000.000,00)
+  function parseBcaCsv(buffer, fileName) {
+    const text = new TextDecoder('utf-8').decode(buffer).replace(/^\uFEFF/, '');
+    const lines = text.split(/\r?\n/).filter(line => line.trim() !== '');
+    if (lines.length < 2) {
+      throw new Error(`File CSV "${fileName}" kosong.`);
+    }
+
+    // Deteksi pemisah dari baris header (koma atau titik koma)
+    const head = lines[0];
+    const delim = (head.split(';').length > head.split(',').length) ? ';' : ',';
+
+    const splitCsvLine = (line) => {
+      const out = [];
+      let cur = '', inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          if (inQuotes && line[i + 1] === '"') { cur += '"'; i++; }
+          else inQuotes = !inQuotes;
+        } else if (ch === delim && !inQuotes) {
+          out.push(cur.replace(/[\t\u00A0]/g, ' ').trim());
+          cur = '';
+        } else {
+          cur += ch;
+        }
+      }
+      out.push(cur.replace(/[\t\u00A0]/g, ' ').trim());
+      return out;
+    };
+
+    const headers = splitCsvLine(lines[0]).map(h => h.toLowerCase());
+    const idxTgl = headers.findIndex(h => h.includes('tanggal'));
+    const idxKode = headers.findIndex(h => h === 'kode perusahaan');
+    const idxPel = headers.findIndex(h => h.includes('pelanggan'));
+    const idxStat = headers.findIndex(h => h.includes('status'));
+
+    // Kolom nominal: JANGAN ambil "Tanggal Pembayaran" (sebelumnya salah terbaca sebagai nominal)
+    let idxNom = headers.findIndex(h => h === 'total pembayaran');
+    if (idxNom === -1) idxNom = headers.findIndex(h => !h.includes('tanggal') && !h.includes('kode') &&
+      (h.includes('total') || h.includes('nominal') || h.includes('jumlah') || h.includes('amount')));
+    if (idxNom === -1) idxNom = headers.findIndex(h => !h.includes('tanggal') && !h.includes('kode') && h.includes('pembayaran'));
+
+    const moneyLike = /^(IDR|Rp\.?)\s*-?[\d.,]+$/i;
+    const txns = [];
+    for (let i = 1; i < lines.length; i++) {
+      const cols = splitCsvLine(lines[i]);
+      let nomRaw = idxNom !== -1 ? cols[idxNom] : '';
+      if (idxNom === -1 || !moneyLike.test(String(nomRaw || '').trim()) && !/^-?[\d.,]+$/.test(String(nomRaw || '').trim())) {
+        // Cadangan: cari sel berformat "IDR 1.000,00" di baris ini
+        const alt = cols.find(c => moneyLike.test(c));
+        if (alt) nomRaw = alt;
+      }
+      const nom = parseNumberUniversal(nomRaw);
+      const status = idxStat !== -1 ? (cols[idxStat] || '') : 'Berhasil';
+      const bad = /gagal|batal|expired|fail|dibatalkan/i.test(status);
+
+      if (nom > 0 && !bad) {
+        txns.push({
+          id: `BCA-${i}`,
+          sumber: 'BCA Virtual Account',
+          tanggal: idxTgl !== -1 ? cols[idxTgl] : '-',
+          keterangan: `${idxPel !== -1 ? cols[idxPel] : 'BCA VA'} (Kode: ${idxKode !== -1 ? cols[idxKode] : '-'}) - ${status}`,
+          nominal: nom
+        });
+      }
+    }
+
+    if (txns.length === 0) {
+      throw new Error(`Tidak ditemukan transaksi BCA VA valid pada "${fileName}".`);
+    }
+    return txns;
+  }
+
+  async function processSingleFile(file, forcedType = null) {
+    const extracted = await extractFileContent(file);
+    const lowerName = extracted.name.toLowerCase();
+
+    if (forcedType === 'bca' || lowerName.endsWith('.csv')) {
+      const data = parseBcaCsv(extracted.buffer, file.name);
+      appState.bcaTxns = data;
+      appState.filesMeta.bca = `${file.name} (${data.length} transaksi)`;
+      toast(`BCA VA dimuat: ${data.length} transaksi, total ${fmtRp(data.reduce((a, t) => a + t.nominal, 0))}.`, 'ok');
+      return;
+    }
+
+    if (forcedType === 'sales') {
+      const data = parseSalesWorkbook(extracted.buffer, file.name);
+      appState.salesRefs = data;
+      appState.filesMeta.sales = `${file.name} (${data.length} outlet Q/W/Z/AA)`;
+      toast(`Sales Report dimuat: ${data.length} referensi ditemukan.`, 'ok');
+      return;
+    }
+
+    if (forcedType === 'bri') {
+      const data = parseBriWorkbook(extracted.buffer, file.name);
+      appState.briTxns = data;
+      appState.filesMeta.bri = `${file.name} (${data.length} mutasi kredit)`;
+      toast(`Rekening Koran BRI dimuat: ${data.length} mutasi kredit.` + (data.checkNote ? ' ' + data.checkNote : ''), data.checkOk === false ? 'err' : 'ok');
+      return;
+    }
+
+    const wb = XLSX.read(extracted.buffer, { type: 'array' });
+    const firstSheet = wb.Sheets[wb.SheetNames[0]];
+    const preview = XLSX.utils.sheet_to_json(firstSheet, { header: 1, defval: '' })
+      .slice(0, 22).flat().join(' ').toLowerCase();
+
+    if (preview.includes('laporan transaksi finansial') || preview.includes('statement of financial transaction') || preview.includes('tanggal transaksi')) {
+      const data = parseBriWorkbook(extracted.buffer, file.name);
+      appState.briTxns = data;
+      appState.filesMeta.bri = `${file.name} (${data.length} mutasi kredit)`;
+      toast(`Rekening Koran BRI dimuat: ${data.length} mutasi kredit.` + (data.checkNote ? ' ' + data.checkNote : ''), data.checkOk === false ? 'err' : 'ok');
+    } else {
+      const data = parseSalesWorkbook(extracted.buffer, file.name);
+      appState.salesRefs = data;
+      appState.filesMeta.sales = `${file.name} (${data.length} outlet Q/W/Z/AA)`;
+      toast(`Sales Report dimuat: ${data.length} referensi ditemukan.`, 'ok');
+    }
+  }
+
+  async function handleFileList(fileList) {
+    for (const file of Array.from(fileList)) {
+      try {
+        await processSingleFile(file, null);
+      } catch (err) {
+        toast(err.message, 'err');
+      }
+    }
+    saveAndRender();
+  }
+
+  async function handleSingleSlot(fileList, slotType) {
+    if (!fileList || !fileList[0]) return;
+    try {
+      await processSingleFile(fileList[0], slotType);
+    } catch (err) {
+      toast(err.message, 'err');
+    }
+    saveAndRender();
+  }
+
+  const dropzone = document.getElementById('mainDropzone');
+  ['dragenter', 'dragover'].forEach(evt => {
+    dropzone.addEventListener(evt, e => {
+      e.preventDefault();
+      dropzone.classList.add('dragover');
+    });
+  });
+  ['dragleave', 'drop'].forEach(evt => {
+    dropzone.addEventListener(evt, e => {
+      e.preventDefault();
+      dropzone.classList.remove('dragover');
+    });
+  });
+  dropzone.addEventListener('drop', e => {
+    if (e.dataTransfer && e.dataTransfer.files.length) {
+      handleFileList(e.dataTransfer.files);
+    }
+  });
+
+  function findBankSubsetMatch(candidates, target, maxItems = 5) {
+    const filtered = candidates
+      .filter(b => b.nominal <= target + 1)
+      .sort((a, b) => b.nominal - a.nominal)
+      .slice(0, 22);
+
+    function backtrack(start, currentSum, chosen) {
+      if (chosen.length > 0 && Math.abs(currentSum - target) <= 1) {
+        return [...chosen];
+      }
+      if (chosen.length >= maxItems || currentSum > target + 1) return null;
+
+      for (let i = start; i < filtered.length; i++) {
+        if (i > start && filtered[i].nominal === filtered[i - 1].nominal && filtered[i].sumber === filtered[i - 1].sumber) continue;
+        chosen.push(filtered[i]);
+        const res = backtrack(i + 1, currentSum + filtered[i].nominal, chosen);
+        if (res) return res;
+        chosen.pop();
+      }
+      return null;
+    }
+
+    return backtrack(0, 0, []);
+  }
+
+  function computeReconciliation() {
+    const allBank = [...appState.briTxns, ...appState.bcaTxns];
+    const usedBankIds = new Set();
+    const resultMap = new Map();
+
+    // 0. Verifikasi Manual
+    appState.salesRefs.forEach(ref => {
+      const manual = appState.manualVerified[ref.id];
+      if (manual) {
+        const ids = Array.isArray(manual.bankIds) ? manual.bankIds : (manual.bankId ? [manual.bankId] : []);
+        ids.forEach(id => usedBankIds.add(id));
+        const linkedBanks = ids.map(id => allBank.find(b => b.id === id)).filter(Boolean);
+        resultMap.set(ref.id, {
+          ...ref,
+          status: 'sudah',
+          matchType: 'Manual',
+          groupNote: manual.note || 'Verifikasi Manual',
+          matchedBanks: linkedBanks.length ? linkedBanks : [{ sumber: 'Verifikasi Manual', tanggal: '-', keterangan: manual.note || 'Diverifikasi user', nominal: ref.totalRef }]
+        });
+      }
+    });
+
+    // 1. Exact 1-to-1 Match
+    appState.salesRefs.forEach(ref => {
+      if (resultMap.has(ref.id)) return;
+      const exactIdx = allBank.findIndex(b => !usedBankIds.has(b.id) && Math.abs(b.nominal - ref.totalRef) <= 1);
+      if (exactIdx !== -1) {
+        const b = allBank[exactIdx];
+        usedBankIds.add(b.id);
+        resultMap.set(ref.id, {
+          ...ref,
+          status: 'sudah',
+          matchType: 'Otomatis (1-to-1)',
+          groupNote: '',
+          matchedBanks: [b]
+        });
+      }
+    });
+
+    // 2. Gabungan Beberapa Outlet -> 1 Mutasi Bank (per Salesman)
+    const unmatchedRefsStep2 = appState.salesRefs.filter(r => !resultMap.has(r.id));
+    const bySalesman = {};
+    unmatchedRefsStep2.forEach(r => {
+      if (!bySalesman[r.salesman]) bySalesman[r.salesman] = [];
+      bySalesman[r.salesman].push(r);
+    });
+
+    Object.entries(bySalesman).forEach(([salesman, sRefs]) => {
+      if (sRefs.length < 2) return;
+      const n = sRefs.length;
+      for (let size = 2; size <= Math.min(4, n); size++) {
+        const combos = getCombinations(sRefs, size);
+        for (const combo of combos) {
+          if (combo.some(c => resultMap.has(c.id))) continue;
+          const comboSum = combo.reduce((acc, c) => acc + c.totalRef, 0);
+          const bankMatch = allBank.find(b => !usedBankIds.has(b.id) && Math.abs(b.nominal - comboSum) <= 1);
+          if (bankMatch) {
+            usedBankIds.add(bankMatch.id);
+            const names = combo.map(c => `${c.custName} (${fmtRp(c.totalRef)})`).join(' + ');
+            combo.forEach(c => {
+              resultMap.set(c.id, {
+                ...c,
+                status: 'sudah',
+                matchType: 'Gabungan Outlet',
+                groupNote: `Digabung: ${names} = ${fmtRp(comboSum)}`,
+                matchedBanks: [bankMatch]
+              });
+            });
+          }
+        }
+      }
+    });
+
+    // 3. Gabungan Outlet + Transfer Bertahap (Multi-Bank Subset Sum)
+    const unmatchedRefsStep3 = appState.salesRefs.filter(r => !resultMap.has(r.id));
+    const bySalesman3 = {};
+    unmatchedRefsStep3.forEach(r => {
+      if (!bySalesman3[r.salesman]) bySalesman3[r.salesman] = [];
+      bySalesman3[r.salesman].push(r);
+    });
+
+    Object.entries(bySalesman3).forEach(([salesman, sRefs]) => {
+      const availBank = allBank.filter(b => !usedBankIds.has(b.id));
+      if (!availBank.length) return;
+
+      for (let size = Math.min(4, sRefs.length); size >= 1; size--) {
+        const combos = getCombinations(sRefs, size);
+        for (const combo of combos) {
+          if (combo.some(c => resultMap.has(c.id))) continue;
+          const comboSum = combo.reduce((acc, c) => acc + c.totalRef, 0);
+          const currentAvail = allBank.filter(b => !usedBankIds.has(b.id));
+          const subset = findBankSubsetMatch(currentAvail, comboSum, 5);
+          if (subset && subset.length > 0) {
+            subset.forEach(b => usedBankIds.add(b.id));
+            const names = combo.length > 1
+              ? `Gabungan ${combo.map(c => `${c.custName} (${fmtRp(c.totalRef)})`).join(' + ')} = ${fmtRp(comboSum)}`
+              : `Transfer bertahap (${subset.length} mutasi) = ${fmtRp(comboSum)}`;
+            combo.forEach(c => {
+              resultMap.set(c.id, {
+                ...c,
+                status: 'sudah',
+                matchType: combo.length > 1 ? 'Gabungan + Bertahap' : 'Transfer Bertahap',
+                groupNote: names,
+                matchedBanks: subset
+              });
+            });
+          }
+        }
+      }
+    });
+
+    const enriched = appState.salesRefs.map(ref => {
+      if (resultMap.has(ref.id)) return resultMap.get(ref.id);
+      return {
+        ...ref,
+        status: 'belum',
+        matchType: null,
+        groupNote: '',
+        matchedBanks: []
+      };
+    });
+
+    return { enriched, allBank, usedBankIds };
+  }
+
+  function getCombinations(arr, size) {
+    const out = [];
+    function helper(start, chosen) {
+      if (chosen.length === size) {
+        out.push([...chosen]);
+        return;
+      }
+      for (let i = start; i < arr.length; i++) {
+        chosen.push(arr[i]);
+        helper(i + 1, chosen);
+        chosen.pop();
+      }
+    }
+    helper(0, []);
+    return out;
+  }
+
+  function updateUI() {
+    document.getElementById('badgeSales').textContent = appState.salesRefs.length ? `${appState.salesRefs.length} Data` : 'Kosong';
+    document.getElementById('badgeSales').className = 'slot-badge' + (appState.salesRefs.length ? ' ok' : '');
+    document.getElementById('metaSales').textContent = appState.filesMeta.sales || 'Klik atau drop file Sales Report (.xlsx / .xls)';
+
+    document.getElementById('badgeBri').textContent = appState.briTxns.length ? `${appState.briTxns.length} Mutasi` : 'Kosong';
+    document.getElementById('badgeBri').className = 'slot-badge' + (appState.briTxns.length ? ' ok' : '');
+    document.getElementById('metaBri').textContent = appState.filesMeta.bri || 'Klik atau drop file BRI (.zip / .xlsx / .xls)';
+
+    document.getElementById('badgeBca').textContent = appState.bcaTxns.length ? `${appState.bcaTxns.length} Mutasi` : 'Kosong';
+    document.getElementById('badgeBca').className = 'slot-badge' + (appState.bcaTxns.length ? ' ok' : '');
+    document.getElementById('metaBca').textContent = appState.filesMeta.bca || 'Klik atau drop file CSV BCA VA (.csv)';
+
+    const { enriched, allBank } = computeReconciliation();
+    const belum = enriched.filter(x => x.status === 'belum');
+    const sudah = enriched.filter(x => x.status === 'sudah');
+
+    const sumNom = arr => arr.reduce((a, b) => a + (b.totalRef || b.nominal || 0), 0);
+
+    document.getElementById('kpiBelumNom').textContent = fmtRp(sumNom(belum));
+    document.getElementById('kpiBelumCnt').textContent = `${belum.length} transaksi belum masuk`;
+
+    document.getElementById('kpiSudahNom').textContent = fmtRp(sumNom(sudah));
+    document.getElementById('kpiSudahCnt').textContent = `${sudah.length} transaksi sudah masuk`;
+
+    document.getElementById('kpiTotalNom').textContent = fmtRp(sumNom(enriched));
+    document.getElementById('kpiTotalCnt').textContent = `${enriched.length} outlet referensi`;
+
+    document.getElementById('kpiBankNom').textContent = fmtRp(sumNom(allBank));
+    document.getElementById('kpiBankCnt').textContent = `${allBank.length} mutasi kredit masuk`;
+
+    document.getElementById('cntTabBelum').textContent = belum.length;
+    document.getElementById('cntTabSudah').textContent = sudah.length;
+    document.getElementById('cntTabBank').textContent = allBank.length;
+
+    const sel = document.getElementById('salesmanFilter');
+    const currVal = sel.value;
+    const salesmen = [...new Set(appState.salesRefs.map(r => r.salesman))].sort();
+    sel.innerHTML = '<option value="">Semua Salesman</option>' + salesmen.map(s => `<option value="${s}">${s}</option>`).join('');
+    sel.value = currVal;
+
+    renderTable();
+  }
+
+  // Kategori mutasi bank: BRIVA (uraian memuat BRIVA), QRIS (uraian diawali QRIS), sisanya Transfer
+  function bankCategory(b) {
+    const k = String(b.keterangan || '').trim();
+    if (/briva/i.test(k)) return 'BRIVA';
+    if (/^qris/i.test(k)) return 'QRIS';
+    return 'TRANSFER';
+  }
+  const CAT_LABEL = { BRIVA: 'BRIVA', QRIS: 'QRIS', TRANSFER: 'Transfer' };
+
+  function switchTab(tab) {
+    activeTab = tab;
+    document.getElementById('bankCatFilter').style.display = tab === 'bank' ? '' : 'none';
+    document.getElementById('bankStatusFilter').style.display = tab === 'bank' ? '' : 'none';
+    document.getElementById('salesmanFilter').style.display = tab === 'bank' ? 'none' : '';
+    document.getElementById('colFilter').style.display = tab === 'bank' ? 'none' : '';
+    document.getElementById('tabBelum').className = 'tab-btn' + (tab === 'belum' ? ' active belum' : ' belum');
+    document.getElementById('tabSudah').className = 'tab-btn' + (tab === 'sudah' ? ' active sudah' : ' sudah');
+    document.getElementById('tabBank').className = 'tab-btn' + (tab === 'bank' ? ' active' : '');
+    renderTable();
+  }
+
+  function renderTable() {
+    const container = document.getElementById('tableContainer');
+    const q = document.getElementById('searchInput').value.toLowerCase().trim();
+    const sm = document.getElementById('salesmanFilter').value;
+    const colF = document.getElementById('colFilter').value;
+
+    const { enriched, allBank, usedBankIds } = computeReconciliation();
+
+    if (activeTab === 'bank') {
+      const catF = document.getElementById('bankCatFilter').value;
+      const statF = document.getElementById('bankStatusFilter').value;
+      const filteredBank = allBank.filter(b =>
+        (!catF || bankCategory(b) === catF) &&
+        (!statF || (statF === 'cocok') === usedBankIds.has(b.id)) &&
+        (!q || b.keterangan.toLowerCase().includes(q) || b.sumber.toLowerCase().includes(q) || String(b.nominal).includes(q))
+      );
+      // Ringkasan per kategori (dari semua mutasi, bukan hanya yang terfilter)
+      const catSum = { BRIVA: [0, 0], QRIS: [0, 0], TRANSFER: [0, 0] };
+      allBank.forEach(b => { const c = bankCategory(b); catSum[c][0]++; catSum[c][1] += b.nominal; });
+      const catOpt = document.getElementById('bankCatFilter');
+      Array.from(catOpt.options).forEach(o => {
+        if (o.value) o.textContent = `${CAT_LABEL[o.value]}${o.value === 'TRANSFER' ? ' (lainnya)' : ''} — ${catSum[o.value][0]} mutasi`;
+      });
+      const summaryHtml = `<div style="display:flex;flex-wrap:wrap;gap:8px;padding:10px 14px;font-size:0.82rem;font-weight:600">` +
+        Object.keys(catSum).map(c => `<span class="pill pill-warn" style="cursor:pointer" onclick="document.getElementById('bankCatFilter').value='${c}';renderTable()">${CAT_LABEL[c]}: ${catSum[c][0]} mutasi · ${fmtRp(catSum[c][1])}</span>`).join('') +
+        `</div>`;
+      if (!filteredBank.length) {
+        container.innerHTML = summaryHtml + '<div class="empty-state">' + (allBank.length ? 'Tidak ada mutasi pada filter ini.' : 'Belum ada data mutasi rekening koran BRI maupun BCA VA. Silakan drop file di atas.') + '</div>';
+        return;
+      }
+      container.innerHTML = summaryHtml + `
+        <table>
+          <thead>
+            <tr>
+              <th>Sumber Bank</th>
+              <th>Kategori</th>
+              <th>Waktu Transaksi</th>
+              <th>Uraian / Keterangan</th>
+              <th class="num">Nominal Kredit</th>
+              <th>Status Pencocokan</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${filteredBank.map(b => `
+              <tr>
+                <td><strong>${b.sumber}</strong></td>
+                <td><strong>${CAT_LABEL[bankCategory(b)]}</strong></td>
+                <td>${b.tanggal}</td>
+                <td>${b.keterangan}</td>
+                <td class="num">${fmtRp(b.nominal)}</td>
+                <td>${usedBankIds.has(b.id) ? '<span class="pill pill-success">Terpakai / Cocok</span>' : '<span class="pill pill-warn">Belum Terkait</span>'}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>`;
+      return;
+    }
+
+    const list = enriched.filter(item => {
+      if (item.status !== activeTab) return false;
+      if (sm && item.salesman !== sm) return false;
+      if (colF && !(item[colF] > 0)) return false;
+      if (q) {
+        const hay = `${item.custName} ${item.custCode} ${item.salesman} ${item.totalRef} ${item.groupNote}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    if (!list.length) {
+      container.innerHTML = `<div class="empty-state">${
+        appState.salesRefs.length === 0
+          ? 'Belum ada Sales Report yang diinput. Silakan tarik & lepas file Sales Report (.xlsx) dan Rekening Koran (.zip/.xlsx) ke kotak di atas.'
+          : activeTab === 'belum'
+            ? 'Semua transfer referensi pada filter ini sudah masuk!'
+            : 'Belum ada transaksi yang cocok pada filter ini.'
+      }</div>`;
+      return;
+    }
+
+    container.innerHTML = `
+      <table>
+        <thead>
+          <tr>
+            <th>Tanggal</th>
+            <th>Kode &amp; Nama Outlet</th>
+            <th>Salesman</th>
+            <th>Sumber Kolom</th>
+            <th class="num">Nominal Referensi</th>
+            <th>${activeTab === 'belum' ? 'Status' : 'Bukti Mutasi Bank'}</th>
+            <th>Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${list.map(item => `
+            <tr>
+              <td>${item.tanggal}</td>
+              <td>
+                <strong>${item.custName}</strong><br/>
+                <span style="font-size:0.76rem;color:#64748b">Kode: ${item.custCode} (Baris ${item.rowExcel})</span>
+              </td>
+              <td>${item.salesman}</td>
+              <td>${item.cols.map(c => `<span class="pill pill-col">${c.col}: ${fmtRp(c.val)}</span>`).join(' ')}</td>
+              <td class="num">${fmtRp(item.totalRef)}</td>
+              <td>
+                ${activeTab === 'belum'
+                  ? '<span class="pill pill-danger">Belum Masuk</span>'
+                  : `<span class="pill ${item.matchType.includes('Gabungan') || item.matchType.includes('Bertahap') ? 'pill-purple' : 'pill-success'}">${item.matchType}</span>
+                     ${item.groupNote ? `<div style="font-size:0.75rem;color:#5b21b6;font-weight:600;margin-top:4px">${item.groupNote}</div>` : ''}
+                     <div class="bank-evidence">
+                       ${item.matchedBanks.map(b => `<div><strong>${b.sumber}</strong> (${b.tanggal}) — <strong>${fmtRp(b.nominal)}</strong><br/>${b.keterangan}</div>`).join('')}
+                     </div>`
+                }
+              </td>
+              <td>
+                ${activeTab === 'belum'
+                  ? `<div style="display:flex;gap:6px;flex-wrap:wrap">
+                       <button onclick="openMatchModal('${item.id}')">Cek Mutasi</button>
+                       <button class="btn-success" onclick="verifySingleManual('${item.id}')">Tandai Masuk</button>
+                     </div>`
+                  : (item.matchType === 'Manual'
+                      ? `<button class="btn-danger" onclick="unverifyManual('${item.id}')">Batalkan</button>`
+                      : '<span style="font-size:0.76rem;color:#64748b">Cocok Otomatis</span>')
+                }
+              </td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>`;
+  }
+
+  function openMatchModal(refId) {
+    modalTargetRefId = refId;
+    const ref = appState.salesRefs.find(r => r.id === refId);
+    if (!ref) return;
+    const { allBank, usedBankIds } = computeReconciliation();
+
+    const sorted = [...allBank].sort((a, b) => {
+      const aUsed = usedBankIds.has(a.id) ? 1 : 0;
+      const bUsed = usedBankIds.has(b.id) ? 1 : 0;
+      if (aUsed !== bUsed) return aUsed - bUsed;
+      return Math.abs(a.nominal - ref.totalRef) - Math.abs(b.nominal - ref.totalRef);
+    });
+
+    document.getElementById('modalTitle').textContent = `Cek & Gabungkan Mutasi: ${ref.custName}`;
+    document.getElementById('modalSub').textContent = `Target Referensi: ${fmtRp(ref.totalRef)} | Salesman: ${ref.salesman}`;
+
+    document.getElementById('modalBody').innerHTML = sorted.length === 0
+      ? '<p style="color:#64748b">Belum ada data mutasi bank yang diunggah.</p>'
+      : `<table>
+          <thead>
+            <tr>
+              <th style="width:36px">Pilih</th>
+              <th>Bank &amp; Waktu</th>
+              <th>Keterangan Mutasi</th>
+              <th class="num">Nominal</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${sorted.map(b => `
+              <tr>
+                <td><input type="checkbox" class="bank-chk" value="${b.id}" data-nom="${b.nominal}" onchange="recalcModalSum()" /></td>
+                <td><strong>${b.sumber}</strong><br/><span style="font-size:0.75rem;color:#64748b">${b.tanggal}</span></td>
+                <td style="font-size:0.8rem">${b.keterangan}</td>
+                <td class="num">${fmtRp(b.nominal)}</td>
+                <td>${usedBankIds.has(b.id) ? '<span class="pill pill-success">Sudah Terkait</span>' : '<span class="pill pill-warn">Belum Terkait</span>'}</td>
+              </tr>`).join('')}
+          </tbody>
+        </table>`;
+
+    recalcModalSum();
+    document.getElementById('matchModal').classList.add('open');
+  }
+
+  function recalcModalSum() {
+    const ref = appState.salesRefs.find(r => r.id === modalTargetRefId);
+    if (!ref) return;
+    const chks = Array.from(document.querySelectorAll('.bank-chk:checked'));
+    const sum = chks.reduce((acc, el) => acc + parseFloat(el.dataset.nom || '0'), 0);
+    const diff = sum - ref.totalRef;
+    const summaryEl = document.getElementById('modalCalcSummary');
+    if (chks.length === 0) {
+      summaryEl.innerHTML = `Target: <strong>${fmtRp(ref.totalRef)}</strong> — Centang 1 atau beberapa mutasi di atas`;
+    } else {
+      const diffColor = Math.abs(diff) <= 1 ? '#059669' : '#d97706';
+      summaryEl.innerHTML = `Terpilih (${chks.length}): <strong>${fmtRp(sum)}</strong> | Selisih: <span style="color:${diffColor}">${Math.abs(diff) <= 1 ? 'Rp 0 (Pas)' : fmtRp(diff)}</span>`;
+    }
+  }
+
+  function confirmMultiBankMatch() {
+    if (!modalTargetRefId) return;
+    const chks = Array.from(document.querySelectorAll('.bank-chk:checked'));
+    const ids = chks.map(c => c.value);
+    appState.manualVerified[modalTargetRefId] = {
+      bankIds: ids,
+      note: ids.length > 1 ? `Gabungan manual (${ids.length} mutasi)` : 'Verifikasi Manual'
+    };
+    closeModal();
+    toast('Transaksi berhasil dicocokkan & dipindahkan ke Sudah Masuk.', 'ok');
+    saveAndRender();
+  }
+
+  function verifySingleManual(refId) {
+    appState.manualVerified[refId] = { bankIds: [], note: 'Ditandai Masuk Manual' };
+    toast('Transaksi ditandai Sudah Masuk.', 'ok');
+    saveAndRender();
+  }
+
+  function closeModal() {
+    document.getElementById('matchModal').classList.remove('open');
+    modalTargetRefId = null;
+  }
+
+  function unverifyManual(refId) {
+    delete appState.manualVerified[refId];
+    toast('Status dikembalikan ke Belum Masuk.', 'info');
+    saveAndRender();
+  }
+
+  // ===== Laporan WhatsApp (template bisa diubah) =====
+  const WA_TPL_KEY = 'amo_batam_wa_template_v1';
+  const WA_DEFAULT_TEMPLATE =
+`*MONITORING REKENING KORAN— AMO BATAM*
+Total Transaksi Transfer {TRANSFER}
+
+Total BRI {BRI}
+Total BCA {BCA}
+Total Belum Masuk (Perlu Dicek) : *{BELUM_NOMINAL}* ({BELUM_OUTLET} Outlet)
+----------------------------------------
+{DAFTAR}`;
+
+  function loadWaTemplate() {
+    try { return localStorage.getItem(WA_TPL_KEY) || WA_DEFAULT_TEMPLATE; } catch (e) { return WA_DEFAULT_TEMPLATE; }
+  }
+
+  function buildWaText(template) {
+    const { enriched, allBank } = computeReconciliation();
+    const belum = enriched.filter(x => x.status === 'belum');
+    const sum = arr => arr.reduce((a, b) => a + b.nominal, 0);
+    const vals = {
+      TRANSFER: fmtRp(appState.salesRefs.reduce((a, r) => a + r.totalRef, 0)), // total transfer acuan Sales Report (Q+W+Z+AA)
+      BRI: fmtRp(sum(appState.briTxns)),
+      BCA: fmtRp(sum(appState.bcaTxns)),
+      BELUM_NOMINAL: fmtRp(belum.reduce((a, b) => a + b.totalRef, 0)),
+      BELUM_OUTLET: String(belum.length),
+      DAFTAR: belum.length
+        ? belum.map((x, i) => `${i + 1}. *${x.custName}* (${x.salesman}) — ${fmtRp(x.totalRef)}`).join('\n')
+        : 'Semua sudah masuk.'
+    };
+    return template.replace(/\{(TRANSFER|BRI|BCA|BELUM_NOMINAL|BELUM_OUTLET|DAFTAR)\}/g, (m, k) => vals[k]);
+  }
+
+  function renderWaResult() {
+    document.getElementById('waResult').value = buildWaText(document.getElementById('waTemplate').value);
+  }
+
+  function onWaTemplateInput() {
+    try { localStorage.setItem(WA_TPL_KEY, document.getElementById('waTemplate').value); } catch (e) {}
+    renderWaResult();
+  }
+
+  const WA_PHONE_KEY = 'amo_batam_wa_phone_v1';
+
+  function normalizeWaPhone(raw) {
+    let d = String(raw || '').replace(/\D/g, '');
+    if (d.startsWith('00')) d = d.slice(2);
+    if (d.startsWith('0')) d = '62' + d.slice(1);
+    else if (d.startsWith('8')) d = '62' + d;
+    return d;
+  }
+
+  function onWaPhoneInput() {
+    try { localStorage.setItem(WA_PHONE_KEY, document.getElementById('waPhone').value); } catch (e) {}
+  }
+
+  function sendWaResult() {
+    const phone = normalizeWaPhone(document.getElementById('waPhone').value);
+    if (phone.length < 9) {
+      toast('Isi nomor WhatsApp tujuan dulu (contoh: 081234567890).', 'err');
+      document.getElementById('waPhone').focus();
+      return;
+    }
+    const text = document.getElementById('waResult').value;
+    window.open(`https://wa.me/${phone}?text=${encodeURIComponent(text)}`, '_blank');
+  }
+
+  // Langsung buka WhatsApp Web (tanpa halaman perantara wa.me), chat + teks sudah terisi.
+  // Catatan: WhatsApp tidak mengizinkan kirim otomatis dari halaman web; tombol kirim/Enter tetap di WhatsApp.
+  function sendWaWeb() {
+    let saved = '';
+    try { saved = localStorage.getItem(WA_PHONE_KEY) || ''; } catch (e) {}
+    const phone = normalizeWaPhone(saved);
+    if (phone.length < 9) {
+      toast('Isi nomor WhatsApp tujuan dulu, lalu klik Buka WhatsApp Web lagi.', 'err');
+      openWaEditor();
+      document.getElementById('waPhone').focus();
+      return;
+    }
+    const text = buildWaText(loadWaTemplate());
+    window.open(`https://web.whatsapp.com/send?phone=${phone}&text=${encodeURIComponent(text)}`, 'wa_web_amo');
+  }
+
+  function openWaEditor() {
+    try { document.getElementById('waPhone').value = localStorage.getItem(WA_PHONE_KEY) || ''; } catch (e) {}
+    document.getElementById('waTemplate').value = loadWaTemplate();
+    renderWaResult();
+    document.getElementById('waModal').classList.add('open');
+  }
+
+  function closeWaEditor() {
+    document.getElementById('waModal').classList.remove('open');
+  }
+
+  function resetWaTemplate() {
+    document.getElementById('waTemplate').value = WA_DEFAULT_TEMPLATE;
+    onWaTemplateInput();
+  }
+
+  async function copyWaResult() {
+    const ta = document.getElementById('waResult');
+    try {
+      await navigator.clipboard.writeText(ta.value);
+    } catch (e) {
+      ta.select();
+      document.execCommand('copy');
+    }
+    toast('Laporan WA berhasil disalin!', 'ok');
+  }
+
+  function exportExcel() {
+    const { enriched } = computeReconciliation();
+    if (!enriched.length) {
+      toast('Belum ada data untuk diexport.', 'err');
+      return;
+    }
+    const rows = enriched.map(x => ({
+      Status: x.status === 'belum' ? 'BELUM MASUK' : 'SUDAH MASUK',
+      Metode_Cocok: x.matchType || '-',
+      Keterangan_Gabungan: x.groupNote || '-',
+      Tanggal: x.tanggal,
+      Salesman: x.salesman,
+      Kode_Outlet: x.custCode,
+      Nama_Outlet: x.custName,
+      Kolom_Q: x.Q,
+      Kolom_W: x.W,
+      Kolom_Z: x.Z,
+      Kolom_AA: x.AA,
+      Total_Referensi: x.totalRef,
+      Bukti_Mutasi_Bank: x.matchedBanks.length
+        ? x.matchedBanks.map(b => `${b.sumber} (${b.tanggal}) ${fmtRp(b.nominal)} - ${b.keterangan}`).join(' | ')
+        : '-'
+    }));
+    const ws = XLSX.utils.json_to_sheet(rows);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Monitoring_Rekening');
+    XLSX.writeFile(wb, 'Monitoring_Rekening_Koran_AMO_Batam.xlsx');
+  }
+
+  function saveAndRender() {
+    try {
+      localStorage.setItem(STATE_KEY, JSON.stringify(appState));
+    } catch (e) {}
+    updateUI();
+  }
+
+  function clearAllData() {
+    appState = { salesRefs: [], briTxns: [], bcaTxns: [], manualVerified: {}, filesMeta: { sales: '', bri: '', bca: '' } };
+    localStorage.removeItem(STATE_KEY);
+    updateUI();
+    toast('Semua data telah dikosongkan.', 'info');
+  }
+
+  // ===== Login =====
+  const AUTH_KEY = 'amo_batam_auth_v1';
+  const AUTH_HASH = 'a906ad8d8ba5b5bc3238c4d2aa8e78acdaf3fde77163ba5a59413f8fe52a6481'; // SHA-256 "id(huruf kecil)|password"
+
+  async function sha256Hex(str) {
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+    return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+  }
+
+  function showApp(on) {
+    document.getElementById('loginOverlay').style.display = on ? 'none' : 'flex';
+    document.getElementById('appRoot').style.display = on ? '' : 'none';
+  }
+
+  async function doLogin() {
+    const id = document.getElementById('loginId').value.trim().toLowerCase();
+    const pw = document.getElementById('loginPass').value;
+    const err = document.getElementById('loginErr');
+    err.textContent = '';
+    try {
+      const hash = await sha256Hex(id + '|' + pw);
+      if (hash === AUTH_HASH) {
+        try { sessionStorage.setItem(AUTH_KEY, '1'); } catch (e) {}
+        document.getElementById('loginPass').value = '';
+        showApp(true);
+        updateUI();
+      } else {
+        err.textContent = 'ID atau password salah.';
+      }
+    } catch (e) {
+      err.textContent = 'Browser tidak mendukung verifikasi login. Buka file lewat Chrome/Edge terbaru.';
+    }
+  }
+
+  function doLogout() {
+    try { sessionStorage.removeItem(AUTH_KEY); } catch (e) {}
+    showApp(false);
+    document.getElementById('loginId').focus();
+  }
+
+  (function init() {
+    try {
+      const saved = localStorage.getItem(STATE_KEY);
+      if (saved) appState = JSON.parse(saved);
+    } catch (e) {}
+    let ok = false;
+    try { ok = sessionStorage.getItem(AUTH_KEY) === '1'; } catch (e) {}
+    showApp(ok);
+    updateUI();
+  })();
+</script>
+</body>
+</html>
