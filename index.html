@@ -1398,7 +1398,7 @@ Total Belum Masuk (Perlu Dicek) : *{BELUM_NOMINAL}* ({BELUM_OUTLET} Outlet)
     try {
       const hash = await sha256Hex(id + '|' + pw);
       if (hash === AUTH_HASH) {
-        try { sessionStorage.setItem(AUTH_KEY, '1'); } catch (e) {}
+        try { localStorage.setItem(AUTH_KEY, '1'); } catch (e) {}
         document.getElementById('loginPass').value = '';
         showApp(true);
         updateUI();
@@ -1411,7 +1411,7 @@ Total Belum Masuk (Perlu Dicek) : *{BELUM_NOMINAL}* ({BELUM_OUTLET} Outlet)
   }
 
   function doLogout() {
-    try { sessionStorage.removeItem(AUTH_KEY); } catch (e) {}
+    try { localStorage.removeItem(AUTH_KEY); sessionStorage.removeItem(AUTH_KEY); } catch (e) {}
     showApp(false);
     document.getElementById('loginId').focus();
   }
@@ -1422,7 +1422,7 @@ Total Belum Masuk (Perlu Dicek) : *{BELUM_NOMINAL}* ({BELUM_OUTLET} Outlet)
       if (saved) appState = JSON.parse(saved);
     } catch (e) {}
     let ok = false;
-    try { ok = sessionStorage.getItem(AUTH_KEY) === '1'; } catch (e) {}
+    try { ok = localStorage.getItem(AUTH_KEY) === '1' || sessionStorage.getItem(AUTH_KEY) === '1'; } catch (e) {}
     showApp(ok);
     updateUI();
   })();
