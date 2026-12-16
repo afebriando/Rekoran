@@ -2,7 +2,8 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0284c7" />
   <title>Monitoring Rekening Koran — AMO Batam</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
@@ -213,6 +214,92 @@
     .login-card input { width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 0.95rem; box-sizing: border-box; }
     .login-card button { width: 100%; margin-top: 16px; }
     .login-err { color: #dc2626; font-size: 0.82rem; margin-top: 10px; min-height: 1em; }
+
+    /* ===== MOBILE ===== */
+    html { -webkit-text-size-adjust: 100%; }
+    button, .slot-card, .tab-btn { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+    .modal-chk-row { cursor: pointer; }
+
+    @media (max-width: 720px) {
+      body { padding: 10px; padding-top: max(10px, env(safe-area-inset-top)); padding-bottom: max(10px, env(safe-area-inset-bottom)); }
+      .topbar { padding: 14px; border-radius: 18px; gap: 10px; margin-bottom: 12px; }
+      .brand h1 { font-size: 1.05rem; }
+      .brand p { font-size: 0.76rem; }
+      .top-actions { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+      .top-actions button { justify-content: center; }
+      button { min-height: 44px; padding: 10px 14px; font-size: 0.88rem; }
+      input[type="text"], input[type="password"], select, textarea { font-size: 16px !important; min-height: 44px; }
+
+      .drop-panel { padding: 14px; border-radius: 16px; border-width: 1.5px; }
+      .drop-header { flex-direction: column; align-items: stretch; }
+      .drop-header button { width: 100%; justify-content: center; }
+      .slots-grid { grid-template-columns: 1fr; }
+
+      .kpi-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+      .kpi { padding: 12px; border-radius: 14px; }
+      .kpi-label { font-size: 0.66rem; }
+      .kpi-val { font-size: 1rem; word-break: break-word; }
+      .kpi-sub { font-size: 0.7rem; }
+
+      .toolbar { flex-direction: column; align-items: stretch; }
+      .tabs { display: flex; overflow-x: auto; scrollbar-width: none; }
+      .tabs::-webkit-scrollbar { display: none; }
+      .tab-btn { flex: 1 0 auto; white-space: nowrap; justify-content: center; padding: 10px 12px; }
+      .filters { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+      .filters #searchInput { grid-column: 1 / -1; }
+      .filters select { width: 100%; min-width: 0; }
+
+      .table-card { background: transparent; border: none; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; overflow: visible; }
+      .table-wrap { overflow: visible; }
+      .table-wrap table, .table-wrap tbody, .modal-body table, .modal-body tbody { display: block; width: 100%; }
+      :is(.table-wrap, .modal-body) thead { display: none; }
+      :is(.table-wrap, .modal-body) tr {
+        display: block; background: var(--glass-strong); border: 1px solid var(--glass-border);
+        border-radius: 16px; padding: 10px 14px; margin-bottom: 10px; box-shadow: 0 4px 14px rgba(15,23,42,0.05);
+      }
+      :is(.table-wrap, .modal-body) td {
+        display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;
+        padding: 7px 0; border-bottom: 1px dashed rgba(15,23,42,0.08); text-align: right; word-break: break-word;
+      }
+      :is(.table-wrap, .modal-body) td:last-child { border-bottom: none; }
+      :is(.table-wrap, .modal-body) td[data-label]::before {
+        content: attr(data-label); flex: 0 0 auto; font-size: 0.7rem; font-weight: 700; color: var(--text-muted);
+        text-transform: uppercase; letter-spacing: 0.03em; padding-top: 2px; text-align: left;
+      }
+      :is(.table-wrap, .modal-body) td.num { font-size: 1rem; }
+      :is(.table-wrap, .modal-body) td.td-main { display: block; text-align: left; font-size: 0.95rem; padding-top: 2px; }
+      :is(.table-wrap, .modal-body) td.td-block { display: block; text-align: left; }
+      :is(.table-wrap, .modal-body) td.td-block::before { display: block; margin-bottom: 4px; }
+      :is(.table-wrap, .modal-body) td.td-actions { display: block; border-bottom: none; padding-top: 10px; }
+      :is(.table-wrap, .modal-body) td.td-actions > div { display: grid !important; grid-template-columns: 1fr 1fr; gap: 8px !important; }
+      :is(.table-wrap, .modal-body) td.td-actions button { width: 100%; justify-content: center; }
+      :is(.table-wrap, .modal-body) td > span.pill-col { margin: 0 0 3px 3px; }
+      .bank-evidence { text-align: left; }
+
+      .toast-box { left: 10px; right: 10px; bottom: max(12px, env(safe-area-inset-bottom)); max-width: none; }
+
+      /* Modal jadi bottom sheet */
+      .modal-backdrop { padding: 0; align-items: flex-end; }
+      .modal { max-width: none; max-height: 92vh; max-height: 92dvh; border-radius: 22px 22px 0 0; }
+      .modal-head { padding: 14px 16px; gap: 10px; }
+      .modal-body { padding: 12px 14px; -webkit-overflow-scrolling: touch; }
+      .modal-foot { padding: 12px 14px max(12px, env(safe-area-inset-bottom)); flex-direction: column; align-items: stretch; }
+      .modal-foot button { width: 100%; justify-content: center; }
+      .modal-foot > div { width: 100%; }
+      .modal-foot > div[style*="display:flex"] { display: grid !important; grid-template-columns: 1fr 1fr; }
+      .modal .table-wrap, .modal-body table { display: block; }
+      .modal-body tr { position: relative; padding-left: 48px; }
+      .modal-body td.td-chk { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); border: none; padding: 0; width: auto; }
+      .modal-body td.td-chk input { width: 24px; height: 24px; }
+      .modal-body tr td { display: flex; }
+      .modal-body tr td.td-main { display: block; }
+      #waTemplate, #waResult { height: 150px !important; }
+
+      .login-card { padding: 24px 20px; }
+    }
+    @media (max-width: 380px) {
+      .kpi-grid { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
@@ -248,10 +335,10 @@
   <div class="drop-panel" id="mainDropzone">
     <div class="drop-header">
       <div>
-        <div class="drop-title">Tarik &amp; Lepas (Drag &amp; Drop) File di Sini</div>
+        <div class="drop-title">Unggah File</div>
         <div class="drop-sub">Bisa drop sekaligus atau satu per satu: Sales Report (.xlsx/.xls), Rekening Koran BRI (.zip/.xlsx), dan BCA VA (.csv)</div>
       </div>
-      <button class="btn-primary" onclick="document.getElementById('multiFileInput').click()">Pilih File dari Komputer</button>
+      <button class="btn-primary" onclick="document.getElementById('multiFileInput').click()">Pilih File</button>
       <input type="file" id="multiFileInput" multiple accept=".xlsx,.xls,.zip,.csv" style="display:none" onchange="handleFileList(this.files)" />
     </div>
 
@@ -381,7 +468,7 @@
       <label style="font-size:0.8rem;font-weight:700">Nomor WhatsApp tujuan (tersimpan otomatis)</label>
       <input type="text" id="waPhone" inputmode="tel" placeholder="contoh: 081234567890 atau 6281234567890" oninput="onWaPhoneInput()" style="width:100%;padding:10px;margin:4px 0 14px;border:1px solid #cbd5e1;border-radius:10px;font-size:0.9rem" />
       <label style="font-size:0.8rem;font-weight:700">Template (tersimpan otomatis)</label>
-      <div style="font-size:0.74rem;color:#64748b;margin:2px 0 6px">Kode isian: <code>{TRANSFER}</code> <code>{BRI}</code> <code>{BCA}</code> <code>{BELUM_NOMINAL}</code> <code>{BELUM_OUTLET}</code> <code>{DAFTAR}</code></div>
+      <div style="font-size:0.74rem;color:#64748b;margin:2px 0 6px">Kode isian: <code>{TRANSFER}</code> <code>{BRI}</code> <code>{BCA}</code> <code>{MANUAL}</code> <code>{BELUM_NOMINAL}</code> <code>{BELUM_OUTLET}</code> <code>{DAFTAR}</code></div>
       <textarea id="waTemplate" oninput="onWaTemplateInput()" style="width:100%;height:170px;font-family:Consolas,monospace;font-size:0.85rem;padding:10px;border:1px solid #cbd5e1;border-radius:10px"></textarea>
       <label style="font-size:0.8rem;font-weight:700;display:block;margin-top:12px">Hasil laporan (bisa diedit manual)</label>
       <textarea id="waResult" style="width:100%;height:230px;font-family:Consolas,monospace;font-size:0.85rem;padding:10px;border:1px solid #cbd5e1;border-radius:10px"></textarea>
@@ -1048,12 +1135,12 @@
           <tbody>
             ${filteredBank.map(b => `
               <tr>
-                <td><strong>${b.sumber}</strong></td>
-                <td><strong>${CAT_LABEL[bankCategory(b)]}</strong></td>
-                <td>${b.tanggal}</td>
-                <td>${b.keterangan}</td>
-                <td class="num">${fmtRp(b.nominal)}</td>
-                <td>${usedBankIds.has(b.id) ? '<span class="pill pill-success">Terpakai / Cocok</span>' : '<span class="pill pill-warn">Belum Terkait</span>'}</td>
+                <td data-label="Bank"><strong>${b.sumber}</strong></td>
+                <td data-label="Kategori"><strong>${CAT_LABEL[bankCategory(b)]}</strong></td>
+                <td data-label="Waktu">${b.tanggal}</td>
+                <td data-label="Uraian">${b.keterangan}</td>
+                <td class="num" data-label="Nominal">${fmtRp(b.nominal)}</td>
+                <td data-label="Status">${usedBankIds.has(b.id) ? '<span class="pill pill-success">Terpakai / Cocok</span>' : '<span class="pill pill-warn">Belum Terkait</span>'}</td>
               </tr>
             `).join('')}
           </tbody>
@@ -1099,15 +1186,15 @@
         <tbody>
           ${list.map(item => `
             <tr>
-              <td>${item.tanggal}</td>
-              <td>
+              <td data-label="Tanggal">${item.tanggal}</td>
+              <td class="td-main">
                 <strong>${item.custName}</strong><br/>
                 <span style="font-size:0.76rem;color:#64748b">Kode: ${item.custCode} (Baris ${item.rowExcel})</span>
               </td>
-              <td>${item.salesman}</td>
-              <td>${item.cols.map(c => `<span class="pill pill-col">${c.col}: ${fmtRp(c.val)}</span>`).join(' ')}</td>
-              <td class="num">${fmtRp(item.totalRef)}</td>
-              <td>
+              <td data-label="Salesman">${item.salesman}</td>
+              <td data-label="Kolom">${item.cols.map(c => `<span class="pill pill-col">${c.col}: ${fmtRp(c.val)}</span>`).join(' ')}</td>
+              <td class="num" data-label="Nominal">${fmtRp(item.totalRef)}</td>
+              <td data-label="${activeTab === 'belum' ? 'Status' : 'Bukti Bank'}" class="td-block">
                 ${activeTab === 'belum'
                   ? '<span class="pill pill-danger">Belum Masuk</span>'
                   : `<span class="pill ${item.matchType.includes('Gabungan') || item.matchType.includes('Bertahap') ? 'pill-purple' : 'pill-success'}">${item.matchType}</span>
@@ -1117,7 +1204,7 @@
                      </div>`
                 }
               </td>
-              <td>
+              <td class="td-actions">
                 ${activeTab === 'belum'
                   ? `<div style="display:flex;gap:6px;flex-wrap:wrap">
                        <button onclick="openMatchModal('${item.id}')">Cek Mutasi</button>
@@ -1165,11 +1252,11 @@
           <tbody>
             ${sorted.map(b => `
               <tr>
-                <td><input type="checkbox" class="bank-chk" value="${b.id}" data-nom="${b.nominal}" onchange="recalcModalSum()" /></td>
-                <td><strong>${b.sumber}</strong><br/><span style="font-size:0.75rem;color:#64748b">${b.tanggal}</span></td>
-                <td style="font-size:0.8rem">${b.keterangan}</td>
-                <td class="num">${fmtRp(b.nominal)}</td>
-                <td>${usedBankIds.has(b.id) ? '<span class="pill pill-success">Sudah Terkait</span>' : '<span class="pill pill-warn">Belum Terkait</span>'}</td>
+                <td class="td-chk"><input type="checkbox" class="bank-chk" value="${b.id}" data-nom="${b.nominal}" onchange="recalcModalSum()" /></td>
+                <td class="td-main"><strong>${b.sumber}</strong><br/><span style="font-size:0.75rem;color:#64748b">${b.tanggal}</span></td>
+                <td data-label="Ket." style="font-size:0.8rem">${b.keterangan}</td>
+                <td class="num" data-label="Nominal">${fmtRp(b.nominal)}</td>
+                <td data-label="Status">${usedBankIds.has(b.id) ? '<span class="pill pill-success">Sudah Terkait</span>' : '<span class="pill pill-warn">Belum Terkait</span>'}</td>
               </tr>`).join('')}
           </tbody>
         </table>`;
@@ -1231,6 +1318,7 @@ Total Transaksi Transfer {TRANSFER}
 
 Total BRI {BRI}
 Total BCA {BCA}
+Total Manual {MANUAL}
 Total Belum Masuk (Perlu Dicek) : *{BELUM_NOMINAL}* ({BELUM_OUTLET} Outlet)
 ----------------------------------------
 {DAFTAR}`;
@@ -1240,20 +1328,32 @@ Total Belum Masuk (Perlu Dicek) : *{BELUM_NOMINAL}* ({BELUM_OUTLET} Outlet)
   }
 
   function buildWaText(template) {
-    const { enriched, allBank } = computeReconciliation();
+    const { enriched, usedBankIds } = computeReconciliation();
     const belum = enriched.filter(x => x.status === 'belum');
     const sum = arr => arr.reduce((a, b) => a + b.nominal, 0);
+    // BRI & BCA = hanya mutasi yang sudah cocok dengan Sales Report (tiap mutasi dihitung sekali),
+    // sehingga BRI + BCA + Manual + Belum Masuk = TRANSFER; bila semua klop, BRI + BCA = TRANSFER.
+    const briMatched = appState.briTxns.filter(b => usedBankIds.has(b.id));
+    const bcaMatched = appState.bcaTxns.filter(b => usedBankIds.has(b.id));
+    const manualTotal = enriched
+      .filter(x => x.status === 'sudah' && x.matchedBanks.length && x.matchedBanks.every(b => b.sumber === 'Verifikasi Manual'))
+      .reduce((a, x) => a + x.totalRef, 0);
     const vals = {
       TRANSFER: fmtRp(appState.salesRefs.reduce((a, r) => a + r.totalRef, 0)), // total transfer acuan Sales Report (Q+W+Z+AA)
-      BRI: fmtRp(sum(appState.briTxns)),
-      BCA: fmtRp(sum(appState.bcaTxns)),
+      BRI: fmtRp(sum(briMatched)),
+      BCA: fmtRp(sum(bcaMatched)),
+      MANUAL: fmtRp(manualTotal),
       BELUM_NOMINAL: fmtRp(belum.reduce((a, b) => a + b.totalRef, 0)),
       BELUM_OUTLET: String(belum.length),
       DAFTAR: belum.length
         ? belum.map((x, i) => `${i + 1}. *${x.custName}* (${x.salesman}) — ${fmtRp(x.totalRef)}`).join('\n')
         : 'Semua sudah masuk.'
     };
-    return template.replace(/\{(TRANSFER|BRI|BCA|BELUM_NOMINAL|BELUM_OUTLET|DAFTAR)\}/g, (m, k) => vals[k]);
+    // Baris {MANUAL} disembunyikan bila nilainya nol
+    if (manualTotal === 0) {
+      template = template.split('\n').filter(l => !l.includes('{MANUAL}')).join('\n');
+    }
+    return template.replace(/\{(TRANSFER|BRI|BCA|MANUAL|BELUM_NOMINAL|BELUM_OUTLET|DAFTAR)\}/g, (m, k) => vals[k]);
   }
 
   function renderWaResult() {
@@ -1378,7 +1478,7 @@ Total Belum Masuk (Perlu Dicek) : *{BELUM_NOMINAL}* ({BELUM_OUTLET} Outlet)
 
   // ===== Login =====
   const AUTH_KEY = 'amo_batam_auth_v1';
-  const AUTH_HASH = 'a906ad8d8ba5b5bc3238c4d2aa8e78acdaf3fde77163ba5a59413f8fe52a6481'; // SHA-256 "id(huruf kecil)|password"
+  const AUTH_HASH = '5b752e0dd09a10bec5a24e87fb9d430b2a67e47c43f44a4309bc554e4e739bae'; // SHA-256 "id(huruf kecil)|password" -> admin|amobatam
 
   async function sha256Hex(str) {
     const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
