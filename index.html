@@ -107,6 +107,23 @@
     .kpi-label { font-size: 0.75rem; color: var(--text-muted); font-weight: 700; text-transform: uppercase; }
     .kpi-val { font-size: 1.28rem; font-weight: 800; margin-top: 4px; letter-spacing: -0.02em; }
     .kpi-sub { font-size: 0.77rem; color: var(--text-muted); margin-top: 3px; }
+    .kpi-split { margin-top: 8px; display: flex; flex-direction: column; gap: 4px; }
+    .kpi-split-row { display: flex; align-items: center; gap: 6px; font-size: 0.8rem; font-weight: 700; }
+    .kpi-split-row .lbl { min-width: 34px; color: var(--text-muted); }
+    .kpi-copy {
+      border: 1px solid var(--glass-border); background: #fff; border-radius: 7px; cursor: pointer;
+      width: 24px; height: 24px; padding: 0; display: inline-flex; align-items: center; justify-content: center;
+      color: var(--text-muted); flex-shrink: 0;
+    }
+    .kpi-copy-all {
+      border: 1px solid var(--glass-border); background: #fff; border-radius: 8px; cursor: pointer;
+      padding: 4px 9px; display: inline-flex; align-items: center; gap: 6px;
+      font-size: 0.76rem; font-weight: 700; color: var(--text-muted);
+    }
+    .kpi-copy-all:hover { color: var(--text-main); background: #f1f5f9; }
+    .kpi-copy-all svg { width: 14px; height: 14px; }
+    .kpi-copy:hover { color: var(--text-main); background: #f1f5f9; }
+    .kpi-copy svg { width: 14px; height: 14px; }
     .kpi.danger .kpi-val { color: var(--danger); }
     .kpi.success .kpi-val { color: var(--success); }
 
@@ -123,6 +140,14 @@
       font-size: 0.83rem; font-weight: 700; color: var(--text-muted);
     }
     .tab-btn.active { background: #fff; color: var(--text-main); box-shadow: 0 2px 8px rgba(0,0,0,0.07); }
+    .tab-badge {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px;
+      background: var(--danger); color: #fff; font-size: 0.75rem; font-weight: 800;
+      line-height: 1; margin-left: 4px; vertical-align: middle; box-sizing: border-box;
+    }
+    .tab-badge.sudah { background: var(--success); }
+    .tab-badge.netral { background: #64748b; }
     .tab-btn.active.belum { color: var(--danger); }
     .tab-btn.active.sudah { color: var(--success); }
 
@@ -383,13 +408,19 @@
       <div class="kpi-label">Sudah Masuk (Satuan &amp; Gabungan)</div>
       <div class="kpi-val" id="kpiSudahNom">Rp 0</div>
       <div class="kpi-sub" id="kpiSudahCnt">0 transaksi cocok</div>
+      <div class="kpi-split">
+        <div class="kpi-split-row"><span class="lbl">BRI</span><span id="kpiSudahBri">Rp 0</span><button type="button" class="kpi-copy" title="Salin nominal BRI" onclick="copyKpi('kpiSudahBri')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></div>
+        <div class="kpi-split-row"><span class="lbl">BCA</span><span id="kpiSudahBca">Rp 0</span><button type="button" class="kpi-copy" title="Salin nominal BCA" onclick="copyKpi('kpiSudahBca')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></div>
+        <div class="kpi-split-row"><button type="button" class="kpi-copy-all" title="Salin rincian BRI dan BCA sekaligus" onclick="copyKpiBoth()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>Salin keduanya</span></button></div>
+        <div class="kpi-split-row" id="kpiSudahManRow" style="display:none"><span class="lbl">Manual</span><span id="kpiSudahMan">Rp 0</span><button type="button" class="kpi-copy" title="Salin nominal verifikasi manual" onclick="copyKpi('kpiSudahMan')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></div>
+      </div>
     </div>
     <div class="kpi">
       <div class="kpi-label">Total Referensi (Q, W, Z, AA)</div>
       <div class="kpi-val" id="kpiTotalNom">Rp 0</div>
       <div class="kpi-sub" id="kpiTotalCnt">0 outlet tercatat</div>
     </div>
-    <div class="kpi">
+    <div class="kpi" style="cursor:pointer" onclick="switchTab('bankbelum')" title="Klik untuk melihat mutasi yang belum terkait">
       <div class="kpi-label">Total Mutasi Kredit Bank</div>
       <div class="kpi-val" id="kpiBankNom">Rp 0</div>
       <div class="kpi-sub" id="kpiBankCnt">0 mutasi BRI &amp; BCA VA</div>
@@ -399,9 +430,10 @@
   <!-- Toolbar & Tabs -->
   <div class="toolbar">
     <div class="tabs">
-      <button class="tab-btn active belum" id="tabBelum" onclick="switchTab('belum')">Belum Masuk (<span id="cntTabBelum">0</span>)</button>
-      <button class="tab-btn sudah" id="tabSudah" onclick="switchTab('sudah')">Sudah Masuk (<span id="cntTabSudah">0</span>)</button>
-      <button class="tab-btn" id="tabBank" onclick="switchTab('bank')">Semua Mutasi Bank (<span id="cntTabBank">0</span>)</button>
+      <button class="tab-btn active belum" id="tabBelum" onclick="switchTab('belum')">Belum Masuk <span class="tab-badge" id="cntTabBelum">0</span></button>
+      <button class="tab-btn sudah" id="tabSudah" onclick="switchTab('sudah')">Sudah Masuk <span class="tab-badge sudah" id="cntTabSudah">0</span></button>
+      <button class="tab-btn belum" id="tabBankBelum" onclick="switchTab('bankbelum')" title="Mutasi bank yang belum dipakai/dicocokkan ke outlet mana pun">Mutasi Belum Terkait <span class="tab-badge" id="cntTabBankBelum">0</span></button>
+      <button class="tab-btn" id="tabBank" onclick="switchTab('bank')">Semua Mutasi Bank <span class="tab-badge netral" id="cntTabBank">0</span></button>
     </div>
 
     <div class="filters">
@@ -509,6 +541,34 @@
     el.textContent = msg;
     box.appendChild(el);
     setTimeout(() => el.remove(), 4800);
+  }
+
+  function copyKpiBoth() {
+    const txt = 'BRI: ' + document.getElementById('kpiSudahBri').textContent + '\nBCA: ' + document.getElementById('kpiSudahBca').textContent;
+    const done = () => toast('Tersalin: BRI & BCA', 'ok');
+    const fallback = () => {
+      const ta = document.createElement('textarea');
+      ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); done(); } catch (e) { toast('Gagal menyalin', 'err'); }
+      ta.remove();
+    };
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(txt).then(done, fallback);
+    else fallback();
+  }
+
+  function copyKpi(id) {
+    const txt = String(document.getElementById(id).textContent).replace(/[^0-9-]/g, '');
+    const done = () => toast('Tersalin: ' + txt, 'ok');
+    const fallback = () => {
+      const ta = document.createElement('textarea');
+      ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); done(); } catch (e) { toast('Gagal menyalin', 'err'); }
+      ta.remove();
+    };
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(txt).then(done, fallback);
+    else fallback();
   }
 
   function fmtRp(num) {
@@ -1038,7 +1098,8 @@
     document.getElementById('badgeBca').className = 'slot-badge' + (appState.bcaTxns.length ? ' ok' : '');
     document.getElementById('metaBca').textContent = appState.filesMeta.bca || 'Klik atau drop file CSV BCA VA (.csv)';
 
-    const { enriched, allBank } = computeReconciliation();
+    const { enriched, allBank, usedBankIds } = computeReconciliation();
+    const bankBelum = allBank.filter(b => !usedBankIds.has(b.id));
     const belum = enriched.filter(x => x.status === 'belum');
     const sudah = enriched.filter(x => x.status === 'sudah');
 
@@ -1049,16 +1110,30 @@
 
     document.getElementById('kpiSudahNom').textContent = fmtRp(sumNom(sudah));
     document.getElementById('kpiSudahCnt').textContent = `${sudah.length} transaksi sudah masuk`;
+    // Rincian per bank (mutasi unik: satu mutasi yang dipakai gabungan outlet hanya dihitung sekali)
+    const seenSudahBank = new Set();
+    let sudahBri = 0, sudahBca = 0, sudahMan = 0;
+    sudah.forEach(it => it.matchedBanks.forEach(b => {
+      if (b.sumber === 'Verifikasi Manual') { sudahMan += it.totalRef || 0; return; }
+      if (seenSudahBank.has(b.id)) return;
+      seenSudahBank.add(b.id);
+      if (/BCA/i.test(b.sumber)) sudahBca += b.nominal; else sudahBri += b.nominal;
+    }));
+    document.getElementById('kpiSudahBri').textContent = fmtRp(sudahBri);
+    document.getElementById('kpiSudahBca').textContent = fmtRp(sudahBca);
+    document.getElementById('kpiSudahMan').textContent = fmtRp(sudahMan);
+    document.getElementById('kpiSudahManRow').style.display = sudahMan > 0 ? '' : 'none';
 
     document.getElementById('kpiTotalNom').textContent = fmtRp(sumNom(enriched));
     document.getElementById('kpiTotalCnt').textContent = `${enriched.length} outlet referensi`;
 
     document.getElementById('kpiBankNom').textContent = fmtRp(sumNom(allBank));
-    document.getElementById('kpiBankCnt').textContent = `${allBank.length} mutasi kredit masuk`;
+    document.getElementById('kpiBankCnt').textContent = `${allBank.length} mutasi kredit masuk · ${bankBelum.length} belum terkait (${fmtRp(sumNom(bankBelum))}) →`;
 
     document.getElementById('cntTabBelum').textContent = belum.length;
     document.getElementById('cntTabSudah').textContent = sudah.length;
     document.getElementById('cntTabBank').textContent = allBank.length;
+    document.getElementById('cntTabBankBelum').textContent = bankBelum.length;
 
     const sel = document.getElementById('salesmanFilter');
     const currVal = sel.value;
@@ -1080,10 +1155,12 @@
 
   function switchTab(tab) {
     activeTab = tab;
-    document.getElementById('bankCatFilter').style.display = tab === 'bank' ? '' : 'none';
+    const isBank = tab === 'bank' || tab === 'bankbelum';
+    document.getElementById('bankCatFilter').style.display = isBank ? '' : 'none';
     document.getElementById('bankStatusFilter').style.display = tab === 'bank' ? '' : 'none';
-    document.getElementById('salesmanFilter').style.display = tab === 'bank' ? 'none' : '';
-    document.getElementById('colFilter').style.display = tab === 'bank' ? 'none' : '';
+    document.getElementById('salesmanFilter').style.display = isBank ? 'none' : '';
+    document.getElementById('colFilter').style.display = isBank ? 'none' : '';
+    document.getElementById('tabBankBelum').className = 'tab-btn belum' + (tab === 'bankbelum' ? ' active' : '');
     document.getElementById('tabBelum').className = 'tab-btn' + (tab === 'belum' ? ' active belum' : ' belum');
     document.getElementById('tabSudah').className = 'tab-btn' + (tab === 'sudah' ? ' active sudah' : ' sudah');
     document.getElementById('tabBank').className = 'tab-btn' + (tab === 'bank' ? ' active' : '');
@@ -1098,9 +1175,9 @@
 
     const { enriched, allBank, usedBankIds } = computeReconciliation();
 
-    if (activeTab === 'bank') {
+    if (activeTab === 'bank' || activeTab === 'bankbelum') {
       const catF = document.getElementById('bankCatFilter').value;
-      const statF = document.getElementById('bankStatusFilter').value;
+      const statF = activeTab === 'bankbelum' ? 'belum' : document.getElementById('bankStatusFilter').value;
       const filteredBank = allBank.filter(b =>
         (!catF || bankCategory(b) === catF) &&
         (!statF || (statF === 'cocok') === usedBankIds.has(b.id)) &&
@@ -1108,7 +1185,7 @@
       );
       // Ringkasan per kategori (dari semua mutasi, bukan hanya yang terfilter)
       const catSum = { BRIVA: [0, 0], QRIS: [0, 0], TRANSFER: [0, 0] };
-      allBank.forEach(b => { const c = bankCategory(b); catSum[c][0]++; catSum[c][1] += b.nominal; });
+      allBank.filter(b => activeTab !== 'bankbelum' || !usedBankIds.has(b.id)).forEach(b => { const c = bankCategory(b); catSum[c][0]++; catSum[c][1] += b.nominal; });
       const catOpt = document.getElementById('bankCatFilter');
       Array.from(catOpt.options).forEach(o => {
         if (o.value) o.textContent = `${CAT_LABEL[o.value]}${o.value === 'TRANSFER' ? ' (lainnya)' : ''} — ${catSum[o.value][0]} mutasi`;
@@ -1117,7 +1194,7 @@
         Object.keys(catSum).map(c => `<span class="pill pill-warn" style="cursor:pointer" onclick="document.getElementById('bankCatFilter').value='${c}';renderTable()">${CAT_LABEL[c]}: ${catSum[c][0]} mutasi · ${fmtRp(catSum[c][1])}</span>`).join('') +
         `</div>`;
       if (!filteredBank.length) {
-        container.innerHTML = summaryHtml + '<div class="empty-state">' + (allBank.length ? 'Tidak ada mutasi pada filter ini.' : 'Belum ada data mutasi rekening koran BRI maupun BCA VA. Silakan drop file di atas.') + '</div>';
+        container.innerHTML = summaryHtml + '<div class="empty-state">' + (allBank.length ? (activeTab === 'bankbelum' && !catF && !q ? 'Semua mutasi bank sudah terkait. 🎉' : 'Tidak ada mutasi pada filter ini.') : 'Belum ada data mutasi rekening koran BRI maupun BCA VA. Silakan drop file di atas.') + '</div>';
         return;
       }
       container.innerHTML = summaryHtml + `
